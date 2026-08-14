@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>호스트로더 (HostLoader) - 초보자용 파이썬 호스트</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        darkbg: '#0a0a0c',
+                        cardbg: '#121216',
+                        winaero: '#1e3852',
+                        winborder: '#4c81b0',
+                        banana: '#facc15'
+                    },
+                    fontFamily: {
+                        sans: ['Noto Sans KR', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Strict square corners per request */
+        *, ::after, ::before {
+            border-radius: 0 !important;
+        }
+
+        body {
+            background-color: #050507;
+            color: #e2e8f0;
+            font-family: 'Noto Sans KR', sans-serif;
+        }
+
+        /* Windows 7 Aero Glass style gradient bar */
+        .win7-header {
+            background: linear-gradient(180deg, #6ba1d6 0%, #3873a8 45%, #245888 50%, #2f699d 100%);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.4);
+            border-bottom: 1px solid #1a3854;
+        }
+
+        .win7-button {
+            background: linear-gradient(180deg, #2a2a2e 0%, #161618 100%);
+            border: 1px solid #3f3f46;
+            transition: all 0.15s ease;
+        }
+        .win7-button:hover {
+            background: linear-gradient(180deg, #3f3f46 0%, #27272a 100%);
+            border-color: #71717a;
+        }
+
+        /* Scrollbar custom styling */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #09090b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #27272a;
+            border: 1px solid #3f3f46;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3f3f46;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-darkbg text-slate-100 flex flex-col justify-between select-none">
+
+    <header class="w-full bg-black border-b-2 border-zinc-800 p-4 flex justify-between items-center px-6">
+        <div class="flex items-center space-x-3">
+            <div class="bg-zinc-900 border border-zinc-700 p-1.5 px-3 text-lg font-black text-white font-mono tracking-wider">
+                HL
+            </div>
+            <div>
+                <h1 class="text-xl font-bold tracking-tight text-white">호스트로더 <span class="text-xs text-zinc-400 font-mono">v2.0</span></h1>
+                <p class="text-xs text-zinc-500">초보자 전용 파이썬 호스팅 시스템</p>
+            </div>
+        </div>
+        
+        <div id="status-badge" class="hidden flex items-center space-x-2 text-xs font-mono bg-zinc-900 border border-zinc-700 px-3 py-1.5 text-zinc-300">
+            <span class="w-2 h-2 bg-emerald-500 inline-block animate-pulse"></span>
+            <span id="header-username">USER</span>
+        </div>
+    </header>
+
+    <main class="flex-grow flex items-center justify-center p-4 relative">
+
+        <!-- Toast notification box -->
+        <div id="toast" class="hidden fixed top-20 right-6 bg-red-950 border-2 border-red-600 text-red-200 px-5 py-3 shadow-2xl z-50 text-sm font-bold flex items-center gap-2">
+            <span>⚠️</span>
+            <span id="toast-message">알림 메시지</span>
+        </div>
+
+        <!-- 1. 로그인 화면 -->
+        <div id="screen-login" class="bg-black border-2 border-zinc-800 p-8 max-w-md w-full shadow-2xl space-y-6">
+            <div class="border-b border-zinc-800 pb-4">
+                <div class="text-xs text-zinc-500 font-mono mb-1">AUTHENTICATION</div>
+                <h2 class="text-3xl font-black text-white tracking-tight">로그인하세요!</h2>
+                <p class="text-xs text-zinc-400 mt-1">사용할 아이디를 입력한 후 바나나 먹기 버튼을 누르세요.</p>
+            </div>
+
+            <div class="space-y-4">
+                <div>
+                    <label for="username" class="block text-xs font-mono font-bold text-zinc-400 uppercase tracking-wider mb-2">
+                        사용자 아이디
+                    </label>
+                    <input 
+                        type="text" 
+                        id="username" 
+                        placeholder="아이디 입력 (욕설/비속어 금지)" 
+                        class="w-full bg-zinc-900 border-2 border-zinc-700 px-4 py-3 text-white text-sm focus:border-yellow-400 focus:outline-none font-sans"
+                        maxlength="16"
+                    >
+                </div>
+
+                <!-- 노란색 바나나 버튼 (유일한 바나나 디자인) -->
+                <button 
+                    id="btn-banana-login"
+                    onclick="handleLogin()"
+                    class="w-full py-4 bg-banana hover:bg-yellow-300 text-black font-black text-xl border-2 border-yellow-600 shadow-md active:translate-y-0.5 transition-all flex items-center justify-center gap-2 cursor-pointer"
+                >
+                    <span>🍌</span>
+                    <span>바나나 먹기</span>
+                </button>
+            </div>
+
+            <div class="text-xs text-zinc-600 font-mono text-center pt-2">
+                DARK SQUARE DESIGN EDITION
+            </div>
+        </div>
+
+        <!-- 2. 메인 호스트로더 메인 화면 (Win7 UI 컨셉) -->
+        <div id="screen-dashboard" class="hidden bg-cardbg border-2 border-zinc-700 w-full max-w-4xl shadow-2xl flex flex-col min-h-[550px]">
+            
+            <!-- Win7 Aero Header Bar -->
+            <div class="win7-header px-4 py-2 flex justify-between items-center border-b border-zinc-900">
+                <div class="flex items-center space-x-2 text-white font-bold text-sm tracking-wide">
+                    <span class="text-xs bg-black/40 px-1.5 py-0.5 border border-white/20">Win7</span>
+                    <span>HostLoader Manager</span>
+                </div>
+                <div class="flex space-x-1">
+                    <button onclick="logout()" class="bg-red-600 hover:bg-red-500 text-white text-xs px-3 py-1 border border-red-400 font-bold">
+                        ✕
+                    </button>
+                </div>
+            </div>
+
+            <!-- Win7 Top Navigation Bar -->
+            <div class="bg-zinc-900 border-b border-zinc-800 p-3 flex gap-3 items-center flex-wrap">
+                <button 
+                    onclick="openCreateModal()" 
+                    class="win7-button px-4 py-2 text-sm font-bold text-white flex items-center gap-2 active:bg-zinc-800"
+                >
+                    <span class="text-emerald-400 font-bold">+</span>
+                    <span>새로만들기</span>
+                </button>
+
+                <button 
+                    onclick="switchTab('hosts')" 
+                    class="win7-button px-4 py-2 text-sm font-bold text-white flex items-center gap-2 active:bg-zinc-800"
+                >
+                    <span>🖥️</span>
+                    <span>호스트</span>
+                </button>
+
+                <!-- 새로 추가된 네트워크 버튼 -->
+                <button 
+                    onclick="switchTab('network')" 
+                    class="win7-button px-4 py-2 text-sm font-bold text-white flex items-center gap-2 active:bg-zinc-800"
+                >
+                    <span>📡</span>
+                    <span>네트워크</span>
+                </button>
+
+                <!-- 새로 추가된 채팅 버튼 -->
+                <button 
+                    onclick="switchTab('chat')" 
+                    class="win7-button px-4 py-2 text-sm font-bold text-white flex items-center gap-2 active:bg-zinc-800"
+                >
+                    <span>💬</span>
+                    <span>채팅</span>
+                </button>
+
+                <div class="ml-auto text-xs font-mono text-zinc-400 border-l border-zinc-800 pl-4">
+                    접속 중: <span id="dash-user-name" class="text-yellow-400 font-bold"></span>
+                </div>
+            </div>
+
+            <!-- Workspace Content Area -->
+            <div class="p-6 flex-grow bg-zinc-950">
+                
+                <!-- Tab: 호스트 목록 (My Hosts) -->
+                <div id="tab-hosts" class="space-y-4">
+                    <div class="flex justify-between items-center border-b border-zinc-800 pb-3">
+                        <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                            <span>📦</span> 내 호스트 목록
+                        </h3>
+                        <span id="host-count" class="text-xs font-mono bg-zinc-800 text-zinc-300 px-2 py-1">0개 생성됨</span>
+                    </div>
+
+                    <!-- 생성된 호스트들이 나열되는 영역 -->
+                    <div id="hosts-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- 호스트가 없을 때 빈 카드 -->
+                        <div id="empty-hosts-msg" class="col-span-full border-2 border-dashed border-zinc-800 p-12 text-center text-zinc-500">
+                            <p class="text-base font-bold text-zinc-400 mb-2">등록된 호스트가 없습니다.</p>
+                            <p class="text-xs mb-4">상단의 [새로만들기] 버튼을 눌러 파이썬 호스트를 개설하세요.</p>
+                            <button onclick="openCreateModal()" class="bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-bold px-4 py-2 border border-zinc-600">
+                                + 새 호스트 생성하기
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab: 파이썬 실행 및 에디터 화면 -->
+                <div id="tab-editor" class="hidden space-y-4">
+                    <div class="flex justify-between items-center border-b border-zinc-800 pb-3">
+                        <div class="flex items-center gap-3">
+                            <button onclick="switchTab('hosts')" class="win7-button px-3 py-1 text-xs text-zinc-300 font-bold flex items-center gap-1">
+                                <span>←</span> 목록으로
+                            </button>
+                            <div>
+                                <h3 id="current-host-title" class="text-lg font-bold text-white font-mono">호스트 제목</h3>
+                                <p id="current-host-desc" class="text-xs text-zinc-400">호스트 설명</p>
+                            </div>
+                        </div>
+                        <button onclick="runPythonCode()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-1.5 text-xs border border-emerald-400 flex items-center gap-1">
+                            <span>▶</span> 파이썬 실행
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- 파이썬 코드 에디터 -->
+                        <div class="bg-black border-2 border-zinc-800 p-3 flex flex-col h-[320px]">
+                            <div class="text-xs font-mono text-zinc-400 mb-2 flex justify-between items-center border-b border-zinc-900 pb-2">
+                                <span>🐍 main.py</span>
+                                <span class="text-[10px] text-zinc-600">Python 3.10</span>
+                            </div>
+                            <textarea id="python-code-input" class="w-full flex-grow bg-zinc-950 text-emerald-400 font-mono text-xs p-3 border border-zinc-800 focus:outline-none focus:border-zinc-600 resize-none leading-relaxed"></textarea>
+                        </div>
+
+                        <!-- 터미널 출력 -->
+                        <div class="bg-black border-2 border-zinc-800 p-3 flex flex-col h-[320px]">
+                            <div class="text-xs font-mono text-zinc-400 mb-2 flex justify-between items-center border-b border-zinc-900 pb-2">
+                                <span>💻 TERMINAL</span>
+                                <button onclick="clearTerminal()" class="text-[10px] bg-zinc-800 hover:bg-zinc-700 text-zinc-300 px-2 py-0.5 border border-zinc-700">
+                                    지우기
+                                </button>
+                            </div>
+                            <div id="terminal-output" class="w-full flex-grow bg-zinc-950 text-xs font-mono p-3 border border-zinc-800 overflow-y-auto space-y-1">
+                                <div class="text-zinc-600">[SYSTEM] 파이썬 터미널이 준비되었습니다.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab: 네트워크 상태 화면 (새로 추가) -->
+                <div id="tab-network" class="hidden space-y-6">
+                    <div class="flex justify-between items-center border-b border-zinc-800 pb-3">
+                        <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                            <span>📡</span> 네트워크 및 시스템 자원
+                        </h3>
+                        <span class="text-xs font-mono text-emerald-400 bg-emerald-950 border border-emerald-800 px-2.5 py-1">
+                            ● ONLINE
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- Wi-Fi 네트워크 정보 카드 -->
+                        <div class="bg-black border-2 border-zinc-800 p-5 space-y-4">
+                            <div class="flex justify-between items-center border-b border-zinc-900 pb-3">
+                                <div>
+                                    <div class="text-xs font-mono text-zinc-500 uppercase">CONNECTED WI-FI</div>
+                                    <div class="text-lg font-black text-white font-mono mt-0.5 flex items-center gap-2">
+                                        <span>📶</span>
+                                        <span id="wifi-name">HostLoader-5G-HighSpeed</span>
+                                    </div>
+                                </div>
+                                <button 
+                                    onclick="refreshNetwork()" 
+                                    class="win7-button px-3 py-1.5 text-xs text-zinc-200 font-bold flex items-center gap-1 active:scale-95"
+                                >
+                                    <span id="wifi-spinner" class="inline-block">🔄</span>
+                                    <span>새로고침</span>
+                                </button>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-3 text-xs font-mono">
+                                <div class="bg-zinc-900 p-3 border border-zinc-800">
+                                    <div class="text-zinc-500">신호 세기</div>
+                                    <div class="text-emerald-400 font-bold text-sm mt-1" id="wifi-signal">98% (최상)</div>
+                                </div>
+                                <div class="bg-zinc-900 p-3 border border-zinc-800">
+                                    <div class="text-zinc-500">지연 시간 (Ping)</div>
+                                    <div class="text-white font-bold text-sm mt-1" id="wifi-ping">12 ms</div>
+                                </div>
+                                <div class="bg-zinc-900 p-3 border border-zinc-800">
+                                    <div class="text-zinc-500">할당된 IP</div>
+                                    <div class="text-zinc-300 font-bold text-sm mt-1" id="wifi-ip">192.168.1.104</div>
+                                </div>
+                                <div class="bg-zinc-900 p-3 border border-zinc-800">
+                                    <div class="text-zinc-500">연결 상태</div>
+                                    <div class="text-emerald-400 font-bold text-sm mt-1">안정됨</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- CPU 사용량 카드 -->
+                        <div class="bg-black border-2 border-zinc-800 p-5 space-y-4">
+                            <div class="flex justify-between items-center border-b border-zinc-900 pb-3">
+                                <div>
+                                    <div class="text-xs font-mono text-zinc-500 uppercase">CPU PERFORMANCE</div>
+                                    <div class="text-lg font-black text-white font-mono mt-0.5">
+                                        프로세서 사용량
+                                    </div>
+                                </div>
+                                <div class="text-2xl font-black font-mono text-yellow-400" id="cpu-percent">
+                                    18%
+                                </div>
+                            </div>
+
+                            <!-- CPU 프로그레스 바 -->
+                            <div class="space-y-2">
+                                <div class="w-full bg-zinc-900 h-6 border border-zinc-700 p-0.5 flex">
+                                    <div id="cpu-bar" class="bg-yellow-400 h-full transition-all duration-500" style="width: 18%;"></div>
+                                </div>
+                                <div class="flex justify-between text-[10px] font-mono text-zinc-500">
+                                    <span>0%</span>
+                                    <span>50%</span>
+                                    <span>100%</span>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-3 text-xs font-mono">
+                                <div class="bg-zinc-900 p-3 border border-zinc-800">
+                                    <div class="text-zinc-500">할당 코어</div>
+                                    <div class="text-white font-bold text-sm mt-1">4 코어 (가상)</div>
+                                </div>
+                                <div class="bg-zinc-900 p-3 border border-zinc-800">
+                                    <div class="text-zinc-500">메모리 (RAM)</div>
+                                    <div class="text-white font-bold text-sm mt-1">2.4 / 8.0 GB</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab: 채팅 화면 (배움터 & 대화방) -->
+                <div id="tab-chat" class="hidden space-y-4">
+                    <!-- 서브 탭 버튼 (배움터 / 대화방) -->
+                    <div class="flex border-b border-zinc-800 gap-2 pb-2">
+                        <button id="btn-subtab-learning" onclick="switchChatSubTab('learning')" class="px-4 py-1.5 text-xs font-bold bg-yellow-400 text-black border border-yellow-500 cursor-pointer">
+                            💡 AI 배움터
+                        </button>
+                        <button id="btn-subtab-room" onclick="switchChatSubTab('room')" class="px-4 py-1.5 text-xs font-bold bg-zinc-800 text-zinc-400 border border-zinc-700 hover:text-white cursor-pointer">
+                            💬 자유 대화방
+                        </button>
+                    </div>
+
+                    <!-- 서브탭 1: AI 배움터 -->
+                    <div id="subtab-learning" class="space-y-3">
+                        <!-- AI 대화 상태 안내 및 대화 초기화 헤더 -->
+                        <div class="bg-zinc-900 p-2 border border-zinc-800 flex justify-between items-center text-xs">
+                            <span class="text-zinc-300 font-bold flex items-center gap-2">
+                                <span>🤖</span>
+                                <span>AI 파이썬 튜터 (이전 대화 맥락 기억 중)</span>
+                            </span>
+                            <button onclick="clearAiChatHistory()" class="text-[10px] bg-zinc-800 hover:bg-zinc-700 text-zinc-300 px-2 py-0.5 border border-zinc-700 cursor-pointer">
+                                대화 초기화
+                            </button>
+                        </div>
+
+                        <!-- AI 채팅 창 -->
+                        <div class="bg-black border-2 border-zinc-800 h-[360px] flex flex-col justify-between p-3">
+                            <div id="ai-chat-history" class="flex-grow overflow-y-auto space-y-3 pr-2 text-xs font-sans">
+                                <div class="bg-zinc-900 border border-zinc-800 p-2.5 text-zinc-300">
+                                    <div class="font-bold text-yellow-400 text-[11px] mb-1">🤖 AI 비서</div>
+                                    궁금한 파이썬 질문을 아래에 입력하세요! 대화 맥락을 계속 기억합니다. 🍌
+                                </div>
+                            </div>
+
+                            <!-- 입력창 -->
+                            <div class="flex gap-2 pt-2 border-t border-zinc-900">
+                                <input 
+                                    type="text" 
+                                    id="ai-user-input" 
+                                    placeholder="질문 입력 (예: print문이 뭐야?)..." 
+                                    class="flex-grow bg-zinc-950 border border-zinc-700 px-3 py-2 text-xs text-white focus:outline-none focus:border-yellow-400 font-sans"
+                                    onkeydown="if(event.key==='Enter') askAI()"
+                                >
+                                <button 
+                                    onclick="askAI()" 
+                                    id="btn-ask-ai"
+                                    class="bg-zinc-800 hover:bg-zinc-700 text-white px-4 py-2 text-xs font-bold border border-zinc-600 whitespace-nowrap cursor-pointer"
+                                >
+                                    질문하기
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 서브탭 2: 자유 대화방 -->
+                    <div id="subtab-room" class="hidden space-y-3">
+                        <div class="bg-zinc-900 border border-zinc-800 p-2.5 flex justify-between items-center text-xs">
+                            <span class="text-zinc-300 font-bold flex items-center gap-2">
+                                <span>🌐</span>
+                                <span>HostLoader 전체 유저 대화방</span>
+                            </span>
+                            <span class="text-[10px] text-emerald-400 font-mono">● 접속자 14명</span>
+                        </div>
+
+                        <div class="bg-black border-2 border-zinc-800 h-[320px] flex flex-col justify-between p-3">
+                            <div id="room-chat-history" class="flex-grow overflow-y-auto space-y-2 pr-2 text-xs font-sans">
+                                <div class="text-zinc-500 text-[10px] text-center my-1">--- 대화방에 입장하셨습니다 ---</div>
+                                <div class="bg-zinc-900 p-2 border border-zinc-800">
+                                    <span class="font-bold text-yellow-400">코딩초보_바나나:</span>
+                                    <span class="text-zinc-200 ml-1">다들 파이썬 호스트 잘 올라가나요?</span>
+                                </div>
+                                <div class="bg-zinc-900 p-2 border border-zinc-800">
+                                    <span class="font-bold text-blue-400">Win7러버:</span>
+                                    <span class="text-zinc-200 ml-1">네네 잘 돌아갑니다 ㅋㅋㅋ 디자인 블랙네모 감성 지리네요.</span>
+                                </div>
+                                <div class="bg-zinc-900 p-2 border border-zinc-800">
+                                    <span class="font-bold text-emerald-400">파이썬고수:</span>
+                                    <span class="text-zinc-200 ml-1">배움터 AI 튜터한테 print() 물어봤다가 개욕먹음ㅋㅋㅋ 불친절 주의보!</span>
+                                </div>
+                            </div>
+
+                            <div class="flex gap-2 pt-2 border-t border-zinc-900">
+                                <input 
+                                    type="text" 
+                                    id="room-user-input" 
+                                    placeholder="대화 내용 입력..." 
+                                    class="flex-grow bg-zinc-950 border border-zinc-700 px-3 py-2 text-xs text-white focus:outline-none focus:border-yellow-400 font-sans"
+                                    onkeydown="if(event.key==='Enter') sendRoomMessage()"
+                                >
+                                <button 
+                                    onclick="sendRoomMessage()" 
+                                    class="bg-yellow-500 hover:bg-yellow-400 text-black px-4 py-2 text-xs font-bold border border-yellow-600 whitespace-nowrap cursor-pointer"
+                                >
+                                    전송
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Win7 Dashboard Bottom Bar -->
+            <div class="bg-zinc-900 border-t border-zinc-800 px-4 py-2 text-xs font-mono text-zinc-500 flex justify-between">
+                <span>STATUS: READY</span>
+                <span>HostLoader System v2.0</span>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- 3. [새로만들기] 윈도우 7 스타일 모달 창 (Small Modal) -->
+    <div id="modal-create" class="hidden fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
+        <div class="bg-cardbg border-2 border-winborder max-w-md w-full shadow-2xl">
+            
+            <!-- Win7 Modal Glass Header -->
+            <div class="win7-header px-3 py-1.5 flex justify-between items-center">
+                <span class="text-xs font-bold text-white flex items-center gap-1.5">
+                    <span class="text-yellow-400">⚡</span>
+                    <span>새 호스트 만들기</span>
+                </span>
+                <button onclick="closeCreateModal()" class="bg-red-600 hover:bg-red-500 text-white text-xs px-2 py-0.5 border border-red-400 font-bold">
+                    ✕
+                </button>
+            </div>
+
+            <!-- Form Content -->
+            <div class="p-5 space-y-4 bg-zinc-950">
+                <div>
+                    <label class="block text-xs font-bold text-zinc-300 mb-1">
+                        호스트 이름
+                    </label>
+                    <input 
+                        type="text" 
+                        id="new-host-name" 
+                        placeholder="예: my_python_bot"
+                        class="w-full bg-black border-2 border-zinc-700 px-3 py-2 text-sm text-white focus:border-winborder focus:outline-none"
+                        maxlength="20"
+                    >
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-zinc-300 mb-1">
+                        설명
+                    </label>
+                    <textarea 
+                        id="new-host-desc" 
+                        rows="3"
+                        placeholder="호스트에 대한 간단한 설명을 입력하세요."
+                        class="w-full bg-black border-2 border-zinc-700 px-3 py-2 text-sm text-white focus:border-winborder focus:outline-none resize-none"
+                        maxlength="60"
+                    ></textarea>
+                </div>
+
+                <!-- Modal Buttons -->
+                <div class="flex justify-end gap-2 pt-2 border-t border-zinc-800">
+                    <button 
+                        onclick="closeCreateModal()" 
+                        class="win7-button px-4 py-1.5 text-xs text-zinc-300 font-bold"
+                    >
+                        취소
+                    </button>
+                    <button 
+                        onclick="confirmCreateHost()" 
+                        class="bg-blue-600 hover:bg-blue-500 text-white px-5 py-1.5 text-xs font-bold border border-blue-400"
+                    >
+                        만들기
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="p-3 text-center text-xs text-zinc-600 font-mono border-t border-zinc-900 bg-black">
+        HostLoader &copy; 2026 - Black Square Edition
+    </footer>
+
+    <script>
+        // 금지어 (비속어 및 욕설 목록)
+        const badWords = [
+            '씨발', '시발', '개새끼', '병신', '좆', '존나', '닥쳐', '지랄', '엠창', '새끼',
+            'fuck', 'shit', 'bitch', 'asshole', 'bastard', 'crap', 'cunt'
+        ];
+
+        // 호스트 데이터 저장소 State
+        let currentUser = '';
+        let hostsList = [];
+        let activeHostId = null;
+        let cpuInterval = null;
+        let aiChatHistory = []; // AI 대화 문맥 기억용 배열 (세션 유지)
+
+        // Toast 알림 표시 (alert 대용)
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-message');
+            if (!toast || !toastMsg) return;
+
+            toastMsg.innerText = message;
+            toast.classList.remove('hidden');
+
+            if (window.toastTimeout) clearTimeout(window.toastTimeout);
+            window.toastTimeout = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3000);
+        }
+
+        // 탭 전환 (호스트 목록 vs 에디터 vs 네트워크 vs 채팅)
+        function switchTab(tabName) {
+            const tabHosts = document.getElementById('tab-hosts');
+            const tabEditor = document.getElementById('tab-editor');
+            const tabNetwork = document.getElementById('tab-network');
+            const tabChat = document.getElementById('tab-chat');
+
+            tabHosts.classList.add('hidden');
+            tabEditor.classList.add('hidden');
+            tabNetwork.classList.add('hidden');
+            tabChat.classList.add('hidden');
+
+            if (tabName === 'hosts') {
+                tabHosts.classList.remove('hidden');
+            } else if (tabName === 'editor') {
+                tabEditor.classList.remove('hidden');
+            } else if (tabName === 'network') {
+                tabNetwork.classList.remove('hidden');
+                startCpuMonitoring();
+            } else if (tabName === 'chat') {
+                tabChat.classList.remove('hidden');
+            }
+        }
+
+        // 채팅 서브탭 전환 (배움터 vs 자유 대화방)
+        function switchChatSubTab(sub) {
+            const subLearning = document.getElementById('subtab-learning');
+            const subRoom = document.getElementById('subtab-room');
+            const btnLearning = document.getElementById('btn-subtab-learning');
+            const btnRoom = document.getElementById('btn-subtab-room');
+
+            if (sub === 'learning') {
+                subLearning.classList.remove('hidden');
+                subRoom.classList.add('hidden');
+
+                btnLearning.className = 'px-4 py-1.5 text-xs font-bold bg-yellow-400 text-black border border-yellow-500 cursor-pointer';
+                btnRoom.className = 'px-4 py-1.5 text-xs font-bold bg-zinc-800 text-zinc-400 border border-zinc-700 hover:text-white cursor-pointer';
+            } else {
+                subLearning.classList.add('hidden');
+                subRoom.classList.remove('hidden');
+
+                btnRoom.className = 'px-4 py-1.5 text-xs font-bold bg-yellow-400 text-black border border-yellow-500 cursor-pointer';
+                btnLearning.className = 'px-4 py-1.5 text-xs font-bold bg-zinc-800 text-zinc-400 border border-zinc-700 hover:text-white cursor-pointer';
+            }
+        }
+
+        // 배움터: AI 질문하기 (Gemini API 이용)
+        async function askAI() {
+            const inputEl = document.getElementById('ai-user-input');
+            const historyEl = document.getElementById('ai-chat-history');
+            const btnEl = document.getElementById('btn-ask-ai');
+            const question = inputEl.value.trim();
+
+            if (!question) {
+                showToast('AI 비서에게 질문할 내용을 입력하세요!');
+                return;
+            }
+
+            // 질문 유저 대화 추가
+            const userMsgDiv = document.createElement('div');
+            userMsgDiv.className = 'bg-zinc-800 p-2.5 border border-zinc-700 text-white ml-6 text-right';
+            userMsgDiv.innerHTML = `
+                <div class="font-bold text-yellow-400 text-[11px] mb-0.5">${escapeHtml(currentUser || '나')}</div>
+                ${escapeHtml(question)}
+            `;
+            historyEl.appendChild(userMsgDiv);
+            inputEl.value = '';
+            historyEl.scrollTop = historyEl.scrollHeight;
+
+            // AI 대화 히스토리에 사용자 메시지 저장
+            aiChatHistory.push({ role: "user", parts: [{ text: question }] });
+
+            // 로딩 안내
+            const loadingDiv = document.createElement('div');
+            loadingDiv.className = 'bg-zinc-900 border border-zinc-800 p-2.5 text-zinc-400 animate-pulse';
+            loadingDiv.innerHTML = `<div class="font-bold text-yellow-400 text-[11px]">🤖 AI 비서</div> 답변 생각 중...`;
+            historyEl.appendChild(loadingDiv);
+            historyEl.scrollTop = historyEl.scrollHeight;
+
+            btnEl.disabled = true;
+
+            const systemPrompt = `너는 파이썬 초보자를 가르치는 'AI 비서'이다.
+[행동 지침]
+- 거칠고 난폭한 반말과 호통을 친다. (예: "야 인마!", "이것도 모르냐?!", "답답해서 미치겠네!", "똑바로 안 들어?")
+- 사용자(코딩 초보자)의 질문에 버럭 성질을 내고 팩트 폭격을 날리지만, 정작 파이썬 개념 설명과 코드 예시는 완벽하고 정확하게 다 가르쳐주는 성격이다.
+- 이전 대화 맥락(History)을 지속적으로 기억하고 유지하면서 연속적인 질문에 명확히 답변해라.
+- 직접적인 욕설은 피하되, 위트 있고 매우 난폭하고 격앙된 어조로 답변해라.
+- 답변의 맨 마지막 줄에는 항상 "바나나나 씹으면서 정신 차리고 복습해라! 🍌" 같은 버럭 멘트를 덧붙여라.`;
+
+            try {
+                // Canvas 환경에서는 빈 문자열로 두면 자동으로 API 키가 주입됩니다.
+                const apiKey = "AQ.Ab8RN6JUML5yokGRzbjKU-A6oxBJ7_Hq6CV-uqiiR11JrocwtA";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+                const payload = {
+                    contents: aiChatHistory,
+                    systemInstruction: { parts: [{ text: systemPrompt }] }
+                };
+
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    throw new Error(`API 요청 실패 (상태 코드: ${response.status})`);
+                }
+
+                const data = await response.json();
+                if (historyEl.contains(loadingDiv)) historyEl.removeChild(loadingDiv);
+
+                const aiText = data.candidates?.[0]?.content?.parts?.[0]?.text || "야! 답변이 비어있잖아! 다시 물어봐!";
+
+                // AI 응답 히스토리에 저장
+                aiChatHistory.push({ role: "model", parts: [{ text: aiText }] });
+
+                const aiMsgDiv = document.createElement('div');
+                aiMsgDiv.className = 'bg-zinc-900 border border-zinc-800 p-2.5 text-zinc-200 mr-6';
+                aiMsgDiv.innerHTML = `
+                    <div class="font-bold text-yellow-400 text-[11px] mb-1">🤖 AI 비서</div>
+                    ${escapeHtml(aiText).replace(/\n/g, '<br>')}
+                `;
+                historyEl.appendChild(aiMsgDiv);
+
+            } catch (err) {
+                if (historyEl.contains(loadingDiv)) historyEl.removeChild(loadingDiv);
+                // 오류 발생 시 유저의 마지막 전송 메시지 롤백
+                aiChatHistory.pop();
+                const errDiv = document.createElement('div');
+                errDiv.className = 'bg-zinc-900 border border-zinc-700 p-2.5 text-red-400 text-xs font-mono';
+                errDiv.innerText = `시스템 에러: ${err.message}. (API 키를 빈 문자열 ""로 두시면 웹 화면에서 자동으로 키가 연결됩니다!)`;
+                historyEl.appendChild(errDiv);
+            } finally {
+                btnEl.disabled = false;
+                historyEl.scrollTop = historyEl.scrollHeight;
+            }
+        }
+
+        // AI 대화 맥락 기억 초기화 함수
+        function clearAiChatHistory() {
+            aiChatHistory = [];
+            const historyEl = document.getElementById('ai-chat-history');
+            if (historyEl) {
+                historyEl.innerHTML = `
+                    <div class="bg-zinc-900 border border-zinc-800 p-2.5 text-zinc-300">
+                        <div class="font-bold text-yellow-400 text-[11px] mb-1">🤖 AI 비서</div>
+                        대화 기억이 초기화되었습니다. 새로운 파이썬 질문을 해보세요! 🍌
+                    </div>
+                `;
+            }
+            showToast('AI 대화 기억이 초기화되었습니다.');
+        }
+
+        // 대화방: 자유 대화 전송 및 가상 답변 모의 기능
+        function sendRoomMessage() {
+            const inputEl = document.getElementById('room-user-input');
+            const historyEl = document.getElementById('room-chat-history');
+            const text = inputEl.value.trim();
+
+            if (!text) return;
+
+            const userMsg = document.createElement('div');
+            userMsg.className = 'bg-zinc-900 p-2 border border-zinc-800';
+            userMsg.innerHTML = `
+                <span class="font-bold text-yellow-400">${escapeHtml(currentUser || '나')}:</span>
+                <span class="text-zinc-100 ml-1">${escapeHtml(text)}</span>
+            `;
+            historyEl.appendChild(userMsg);
+            inputEl.value = '';
+            historyEl.scrollTop = historyEl.scrollHeight;
+
+            // 가상 대화 사용자 자동 응답 시뮬레이션 (1.2초 후)
+            setTimeout(() => {
+                const botUsers = [
+                    { name: '파이썬괴물', color: 'text-red-400', replies: ['ㅋㅋ 인정합니다', '와 실화냐', '오 그거 대박이네요!'] },
+                    { name: '코딩초보_바나나', color: 'text-yellow-400', replies: ['오 진짜요?', '저도 그렇게 해볼게요!', '바나나 먹으면서 코딩중 🍌'] },
+                    { name: 'Win7러버', color: 'text-blue-400', replies: ['오호 깔끔하네요.', '호스트로더 성능 굿!!', '저도 똑같이 생각함 ㅎㅎ'] }
+                ];
+
+                const randomBot = botUsers[Math.floor(Math.random() * botUsers.length)];
+                const randomReply = randomBot.replies[Math.floor(Math.random() * randomBot.replies.length)];
+
+                const botMsg = document.createElement('div');
+                botMsg.className = 'bg-zinc-900 p-2 border border-zinc-800';
+                botMsg.innerHTML = `
+                    <span class="font-bold ${randomBot.color}">${randomBot.name}:</span>
+                    <span class="text-zinc-200 ml-1">${randomReply}</span>
+                `;
+                historyEl.appendChild(botMsg);
+                historyEl.scrollTop = historyEl.scrollHeight;
+            }, 1200);
+        }
+
+        // 새로고침 버튼 (와이파이 및 네트워크 수치 갱신)
+        function refreshNetwork() {
+            const spinner = document.getElementById('wifi-spinner');
+            spinner.classList.add('animate-spin');
+
+            showToast('네트워크 상태를 새로고침하는 중...');
+
+            setTimeout(() => {
+                const ssids = ['HostLoader-5G-HighSpeed', 'Home_WiFi_5G', 'Giga_GiGA_Mesh', 'KT_Giga_Office'];
+                const randomSsid = ssids[Math.floor(Math.random() * ssids.length)];
+                const randomPing = Math.floor(Math.random() * 15) + 8;
+                const randomSignal = Math.floor(Math.random() * 10) + 90;
+
+                document.getElementById('wifi-name').innerText = randomSsid;
+                document.getElementById('wifi-ping').innerText = `${randomPing} ms`;
+                document.getElementById('wifi-signal').innerText = `${randomSignal}% (최상)`;
+                
+                spinner.classList.remove('animate-spin');
+                showToast('네트워크 정보가 성공적으로 업데이트되었습니다.');
+            }, 800);
+        }
+
+        // CPU 사용량 모니터링 시뮬레이션
+        function startCpuMonitoring() {
+            if (cpuInterval) clearInterval(cpuInterval);
+
+            cpuInterval = setInterval(() => {
+                const cpuVal = Math.floor(Math.random() * 25) + 12; // 12% ~ 37% 사이 변동
+                document.getElementById('cpu-percent').innerText = `${cpuVal}%`;
+                document.getElementById('cpu-bar').style.width = `${cpuVal}%`;
+            }, 2000);
+        }
+
+        // 로그인 처리
+        function handleLogin() {
+            const usernameInput = document.getElementById('username');
+            const username = usernameInput.value.trim();
+
+            if (!username) {
+                showToast('아이디를 입력해 주세요!');
+                usernameInput.focus();
+                return;
+            }
+
+            // 비속어(욕설) 검사
+            const lowerUser = username.toLowerCase();
+            const hasBadWord = badWords.some(word => lowerUser.includes(word));
+
+            if (hasBadWord) {
+                showToast('⚠️ 예쁜 말을 사용해주세요! 욕설은 들어갈 수 없습니다.');
+                usernameInput.value = '';
+                return;
+            }
+
+            currentUser = username;
+            document.getElementById('header-username').innerText = username;
+            document.getElementById('dash-user-name').innerText = username;
+
+            // UI 화면 전환
+            document.getElementById('screen-login').classList.add('hidden');
+            document.getElementById('screen-dashboard').classList.remove('hidden');
+            document.getElementById('status-badge').classList.remove('hidden');
+
+            renderHosts();
+        }
+
+        // 새로만들기 모달 열기/닫기
+        function openCreateModal() {
+            document.getElementById('new-host-name').value = '';
+            document.getElementById('new-host-desc').value = '';
+            document.getElementById('modal-create').classList.remove('hidden');
+        }
+
+        function closeCreateModal() {
+            document.getElementById('modal-create').classList.add('hidden');
+        }
+
+        // 호스트 생성 처리
+        function confirmCreateHost() {
+            const nameInput = document.getElementById('new-host-name');
+            const descInput = document.getElementById('new-host-desc');
+
+            const name = nameInput.value.trim();
+            const desc = descInput.value.trim() || '설명이 없습니다.';
+
+            if (!name) {
+                showToast('호스트 이름을 입력해주세요!');
+                nameInput.focus();
+                return;
+            }
+
+            // 새 호스트 객체 생성
+            const newHost = {
+                id: Date.now(),
+                name: name,
+                desc: desc,
+                code: `# ${name} main.py\nprint("안녕하세요! ${currentUser}님의 파이썬 호스트입니다.")\n\ndef calc(a, b):\n    return a + b\n\nprint("결과:", calc(10, 20))`,
+                created: new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })
+            };
+
+            hostsList.unshift(newHost);
+            closeCreateModal();
+            renderHosts();
+            showToast(`'${name}' 호스트가 성공적으로 생성되었습니다.`);
+
+            // 바로 새로 만든 호스트 열기
+            openHostEditor(newHost.id);
+        }
+
+        // 호스트 카드 목록 렌더링
+        function renderHosts() {
+            const container = document.getElementById('hosts-container');
+            const countText = document.getElementById('host-count');
+
+            if (!container || !countText) return;
+
+            countText.innerText = `${hostsList.length}개 생성됨`;
+
+            // 컨테이너 초기화
+            container.innerHTML = '';
+
+            if (hostsList.length === 0) {
+                const emptyDiv = document.createElement('div');
+                emptyDiv.id = 'empty-hosts-msg';
+                emptyDiv.className = 'col-span-full border-2 border-dashed border-zinc-800 p-12 text-center text-zinc-500';
+                emptyDiv.innerHTML = `
+                    <p class="text-base font-bold text-zinc-400 mb-2">등록된 호스트가 없습니다.</p>
+                    <p class="text-xs mb-4">상단의 [새로만들기] 버튼을 눌러 파이썬 호스트를 개설하세요.</p>
+                    <button onclick="openCreateModal()" class="bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-bold px-4 py-2 border border-zinc-600 cursor-pointer">
+                        + 새 호스트 생성하기
+                    </button>
+                `;
+                container.appendChild(emptyDiv);
+                return;
+            }
+
+            hostsList.forEach(host => {
+                const card = document.createElement('div');
+                card.className = 'bg-black border-2 border-zinc-800 p-4 space-y-3 hover:border-zinc-600 transition';
+                card.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <h4 class="text-base font-bold text-white font-mono">${escapeHtml(host.name)}</h4>
+                            <p class="text-xs text-zinc-400 mt-1 line-clamp-2">${escapeHtml(host.desc)}</p>
+                        </div>
+                        <span class="text-[10px] font-mono bg-zinc-800 text-zinc-400 px-1.5 py-0.5 border border-zinc-700">
+                            ${escapeHtml(host.created)}
+                        </span>
+                    </div>
+                    <div class="pt-2 border-t border-zinc-900 flex justify-between items-center">
+                        <span class="text-xs font-mono text-emerald-400">● 파이썬 준비됨</span>
+                        <button 
+                            onclick="openHostEditor(${host.id})" 
+                            class="bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-bold px-3 py-1.5 border border-zinc-600 flex items-center gap-1 cursor-pointer"
+                        >
+                            <span>파이썬 입력</span>
+                            <span>→</span>
+                        </button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // 호스트 선택 후 파이썬 에디터 화면 열기
+        function openHostEditor(hostId) {
+            const host = hostsList.find(h => h.id === hostId);
+            if (!host) return;
+
+            activeHostId = hostId;
+            document.getElementById('current-host-title').innerText = host.name;
+            document.getElementById('current-host-desc').innerText = host.desc;
+            document.getElementById('python-code-input').value = host.code;
+
+            // 터미널 초기화
+            const output = document.getElementById('terminal-output');
+            output.innerHTML = `<div class="text-zinc-600">[SYSTEM] '${escapeHtml(host.name)}' 호스트 터미널에 연결되었습니다.</div>`;
+
+            switchTab('editor');
+        }
+
+        // 파이썬 코드 실행 (시뮬레이터)
+        function runPythonCode() {
+            const codeInput = document.getElementById('python-code-input').value;
+            const output = document.getElementById('terminal-output');
+
+            // 현재 active host의 코드 상태 업데이트
+            const host = hostsList.find(h => h.id === activeHostId);
+            if (host) host.code = codeInput;
+
+            const timeStr = new Date().toLocaleTimeString('ko-KR');
+            
+            // 실행 로그 출력
+            let logHTML = `<div class="text-zinc-500 pt-2 border-t border-zinc-900">>>> 파이썬 실행 [${timeStr}]</div>`;
+
+            // 간단한 print문 및 파이썬 라인 가상 가공
+            const lines = codeInput.split('\n');
+            let executed = false;
+
+            lines.forEach(line => {
+                const trimmed = line.trim();
+                if (trimmed.startsWith('print(') && trimmed.endsWith(')')) {
+                    let content = trimmed.substring(6, trimmed.length - 1);
+                    // 따옴표 및 f-string 따옴표 제거 흉내
+                    content = content.replace(/^f?["']|["']$/g, '');
+                    logHTML += `<div class="text-emerald-400 pl-2">➔ ${escapeHtml(content)}</div>`;
+                    executed = true;
+                }
+            });
+
+            if (!executed) {
+                logHTML += `<div class="text-zinc-300 pl-2">스크립트가 성공적으로 실행되었습니다. (출력 없음)</div>`;
+            }
+
+            output.innerHTML += logHTML;
+            output.scrollTop = output.scrollHeight;
+        }
+
+        function clearTerminal() {
+            document.getElementById('terminal-output').innerHTML = '<div class="text-zinc-600">[SYSTEM] 터미널 출력이 초기화되었습니다.</div>';
+        }
+
+        function logout() {
+            currentUser = '';
+            hostsList = [];
+            activeHostId = null;
+            aiChatHistory = [];
+            document.getElementById('username').value = '';
+            document.getElementById('screen-dashboard').classList.add('hidden');
+            document.getElementById('screen-login').classList.remove('hidden');
+            document.getElementById('status-badge').classList.add('hidden');
+        }
+
+        // HTML 문자열 이스케이프 안전 유틸
+        function escapeHtml(str) {
+            return str
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        // 엔터키 키다운 이벤트
+        document.getElementById('username').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') handleLogin();
+        });
+    </script>
+</body>
+</html>
